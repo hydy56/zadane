@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  # PostgreSQL
+  db:
+    image: postgres:16
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_DB: zadane
+      POSTGRES_USER: hydy56
+      POSTGRES_PASSWORD: Kermit2006
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hydy56 -d zadane"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Ollama
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  # FastAPI backend
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fastapi-backend
+    restart: always
+    depends_on:
+      - db
+      - ollama
+    environment:
+      - DATABASE_URL=postgresql://hydy56:Kermit2006@db:5432/zadane
+      - OLLAMA_URL=http://ollama:11434
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+volumes:
+  postgres_data:
+  ollama_data:

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Zadane AI - Kalendarz Szkolny</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .admin-link {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        /* Kalendarz */
+        .calendar {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .week-navigation {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .nav-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .nav-btn:hover {
+            background: #5a6268;
+        }
+        .refresh-btn {
+            background: #28a745;
+        }
+        .refresh-btn:hover {
+            background: #218838;
+        }
+        .week-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        /* Dni tygodnia */
+        .week-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+        .day {
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 150px;
+            background: #f8f9fa;
+        }
+        .day-header {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .today {
+            background: #e7f3ff;
+            border-color: #007bff;
+        }
+        .event-item {
+            background: white;
+            border: 1px solid #007bff;
+            border-radius: 5px;
+            padding: 8px;
+            margin: 5px 0;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+        }
+        .event-item:hover {
+            background: #007bff;
+            color: white;
+        }
+        .events-count {
+            background: #28a745;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            margin-left: 5px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            position: relative;
+        }
+        .close {
+            position: absolute;
+            right: 15px;
+            top: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #6c757d;
+        }
+        .close:hover {
+            color: #000;
+        }
+
+        /* AI Section */
+        .ai-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .ai-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .ai-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .ai-input button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .ai-input button:hover {
+            background: #0056b3;
+        }
+        #response {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            min-height: 100px;
+            border: 1px solid #e9ecef;
+        }
+
+        /* Responsywność */
+        @media (max-width: 768px) {
+            .week-grid {
+                grid-template-columns: 1fr;
+            }
+            .calendar-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .week-navigation {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📅 Zadane AI - Kalendarz Szkolny</h1>
+<!--            <a href="/admin" class="admin-link">Panel Admina</a>-->
+        </div>
+
+        <!-- Kalendarz -->
+        <div class="calendar">
+            <div class="calendar-header">
+                <div class="week-navigation">
+                    <button class="nav-btn" onclick="changeWeek(-1)">← Poprzedni</button>
+                    <div class="week-title" id="weekTitle"></div>
+                    <button class="nav-btn" onclick="changeWeek(1)">Następny →</button>
+                </div>
+                <div>
+                    <button class="nav-btn" onclick="goToToday()">Dzisiaj</button>
+                    <button class="nav-btn refresh-btn" onclick="refreshCalendar()">🔄 Odśwież</button>
+                </div>
+            </div>
+
+            <div class="week-grid" id="weekGrid">
+                <!-- Dni będą generowane przez JavaScript -->
+            </div>
+        </div>
+
+        <!-- AI Pomoc -->
+        <div class="ai-section">
+            <h2>🤖 Zapytaj AI o pomoc w nauce:</h2>
+            <div class="ai-input">
+                <input type="text" id="prompt" placeholder="Np. Wytłumacz twierdzenie Pitagorasa">
+                <button onclick="askAI()">Zapytaj</button>
+            </div>
+            <div id="response"></div>
+        </div>
+    </div>
+
+    <!-- Modal z detalami eventu -->
+    <div id="eventModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle"></h2>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentWeek = 0; // 0 = bieżący tydzień
+        let allEvents = []; // Przechowuje wszystkie załadowane eventy
+
+        // Inicjalizacja kalendarza
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📅 Inicjalizacja kalendarza...');
+            renderWeek();
+        });
+
+        // Renderuj tydzień
+        function renderWeek() {
+            const today = new Date();
+            console.log('📅 AKTUALNA DATA SYSTEMU:', today.toISOString().split('T')[0]);
+
+            const startOfWeek = new Date(today);
+            startOfWeek.setDate(today.getDate() - today.getDay() + 1 + (currentWeek * 7)); // Poniedziałek
+
+            const weekGrid = document.getElementById('weekGrid');
+            const weekTitle = document.getElementById('weekTitle');
+
+            // Tytuł tygodnia
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(startOfWeek.getDate() + 6);
+
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            weekTitle.textContent = `${startOfWeek.toLocaleDateString('pl-PL', options)} - ${endOfWeek.toLocaleDateString('pl-PL', options)}`;
+
+            // DEBUG: pokaż dokładne daty w konsoli
+            console.log('=== 🗓️ RENDER WEEK DEBUG ===');
+            console.log('📅 Aktualny tydzień:', startOfWeek.toISOString().split('T')[0], 'do', endOfWeek.toISOString().split('T')[0]);
+            console.log('🔢 Current week offset:', currentWeek);
+            console.log('📌 Dzisiaj:', today.toISOString().split('T')[0]);
+
+            // Generuj dni
+            weekGrid.innerHTML = '';
+            const days = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(startOfWeek);
+                dayDate.setDate(startOfWeek.getDate() + i);
+
+                const dayElement = document.createElement('div');
+                dayElement.className = 'day';
+
+                // Sprawdź czy to dzisiaj
+                const todayStr = today.toISOString().split('T')[0];
+                const dayStr = dayDate.toISOString().split('T')[0];
+
+                console.log(`📋 Dzień ${i+1}: ${days[i]} - ${dayStr}`);
+
+                if (todayStr === dayStr) {
+                    dayElement.classList.add('today');
+                    console.log('⭐ To jest dzisiaj!');
+                }
+
+                dayElement.innerHTML = `
+                    <div class="day-header">
+                        ${days[i]}<br>
+                        <small>${dayDate.getDate()}.${dayDate.getMonth() + 1}.${dayDate.getFullYear()}</small>
+                    </div>
+                    <div class="day-events" id="day-${dayStr}">
+                        <div style="color: #6c757d; font-size: 0.8em; text-align: center;">Ładowanie...</div>
+                    </div>
+                `;
+
+                weekGrid.appendChild(dayElement);
+            }
+
+            console.log('=== 🎯 START LOADING EVENTS ===');
+            // Załaduj eventy dla tego tygodnia
+            loadEventsForWeek(startOfWeek);
+        }
+
+        // Załaduj eventy dla danego tygodnia
+        function loadEventsForWeek(startDate) {
+            const endDate = new Date(startDate);
+            endDate.setDate(startDate.getDate() + 6);
+
+            const startStr = startDate.toISOString().split('T')[0];
+            const endStr = endDate.toISOString().split('T')[0];
+
+            console.log('🔄 Szukam eventów dla tygodnia:', startStr, 'do', endStr);
+
+            // Dla każdego dnia pokaż "Ładowanie..." tymczasowo
+            document.querySelectorAll('.day-events').forEach(day => {
+                day.innerHTML = '<div style="color: #6c757d; font-size: 0.8em; text-align: center;">Ładowanie...</div>';
+            });
+
+            // UŻYJ NOWEGO ENDPOINTU - range-events zamiast events/range
+            fetch(`/api/range-events?start_date=${startStr}&end_date=${endStr}`)
+                .then(response => {
+                    console.log('📡 Response status:', response.status);
+                    return response.json();
+                })
+                .then(events => {
+                    console.log('✅ Załadowano eventy z range:', events);
+                    if (events && events.length > 0) {
+                        events.forEach(event => {
+                            console.log(`📌 Event z API: "${event.title}" na ${event.date}, public: ${event.is_public}`);
+                        });
+                    } else {
+                        console.log('ℹ️ Brak eventów w tym zakresie dat');
+                    }
+                    allEvents = events || []; // Zapisz wszystkie eventy
+                    displayEventsInCalendar(events);
+                })
+                .catch(error => {
+                    console.log('❌ Range endpoint failed:', error);
+                    console.log('🔄 Próbuję fallback...');
+                    loadAllEventsFallback(startDate, endDate);
+                });
+        }
+
+        // Fallback - ładuj wszystkie eventy i filtruj ręcznie
+        function loadAllEventsFallback(startDate, endDate) {
+            console.log('🔄 Ładuję WSZYSTKIE eventy...');
+
+            fetch('/api/events')
+                .then(response => {
+                    console.log('📡 Fallback response status:', response.status);
+                    return response.json();
+                })
+                .then(allEventsFromApi => {
+                    console.log('📊 Wszystkie eventy z API:', allEventsFromApi);
+
+                    const weekEvents = allEventsFromApi.filter(event => {
+                        if (!event.date) return false;
+                        const eventDate = new Date(event.date + 'T00:00:00');
+                        const isInRange = eventDate >= startDate && eventDate <= endDate;
+                        return isInRange;
+                    });
+
+                    console.log('🎯 Przefiltrowane eventy dla tygodnia:', weekEvents);
+                    allEvents = weekEvents; // Zapisz wszystkie eventy
+                    displayEventsInCalendar(weekEvents);
+                })
+                .catch(error => {
+                    console.error('❌ Oba metody failed:', error);
+                    // Pokaz informację o braku eventów
+                    allEvents = [];
+                    displayEventsInCalendar([]);
+                });
+        }
+
+        // Wyświetl eventy w kalendarzu
+        function displayEventsInCalendar(events) {
+            console.log('🎨 Rysuję eventy w kalendarzu:', events);
+
+            // Wyczyść WSZYSTKIE eventy z kalendarza
+            document.querySelectorAll('.day-events').forEach(day => {
+                day.innerHTML = '';
+            });
+
+            if (!events || events.length === 0) {
+                console.log('ℹ️ Brak eventów w tym tygodniu');
+
+                // Dla każdego dnia pokaż "Brak wydarzeń" zamiast "Ładowanie..."
+                document.querySelectorAll('.day-events').forEach(day => {
+                    day.innerHTML = '<div style="color: #6c757d; font-style: italic; text-align: center; padding: 10px; font-size: 0.8em;">Brak wydarzeń</div>';
+                });
+                return;
+            }
+
+            // Grupuj eventy według daty
+            const eventsByDate = {};
+            events.forEach(event => {
+                if (!event.date) return;
+
+                const eventDate = event.date;
+                if (!eventsByDate[eventDate]) {
+                    eventsByDate[eventDate] = [];
+                }
+                eventsByDate[eventDate].push(event);
+            });
+
+            console.log('📊 Eventy pogrupowane według daty:', eventsByDate);
+
+            // Dodaj eventy do kalendarza
+            Object.keys(eventsByDate).forEach(dateStr => {
+                const dayEvents = eventsByDate[dateStr];
+                const dayElement = document.getElementById(`day-${dateStr}`);
+
+                if (dayElement) {
+                    console.log(`📅 Dodaję ${dayEvents.length} eventów na dzień ${dateStr}`);
+
+                    dayEvents.forEach(event => {
+                        const eventElement = document.createElement('div');
+                        eventElement.className = 'event-item';
+                        eventElement.innerHTML = `
+                            <strong>${event.title || 'Brak tytułu'}</strong>
+                            ${event.subject ? `<br><small>${event.subject}</small>` : ''}
+                        `;
+                        eventElement.onclick = () => showEventDetails(event);
+                        dayElement.appendChild(eventElement);
+                    });
+
+                    // Dodaj licznik eventów w nagłówku dnia
+                    const dayHeader = dayElement.previousElementSibling;
+                    if (dayHeader && dayHeader.classList.contains('day-header')) {
+                        const existingCount = dayHeader.querySelector('.events-count');
+                        if (existingCount) {
+                            existingCount.remove();
+                        }
+                        const countElement = document.createElement('span');
+                        countElement.className = 'events-count';
+                        countElement.textContent = dayEvents.length;
+                        dayHeader.appendChild(countElement);
+                    }
+                } else {
+                    console.log(`❌ Nie znaleziono elementu dnia dla daty: ${dateStr}`);
+                }
+            });
+
+            // Dla dni bez eventów pokaż "Brak wydarzeń"
+            document.querySelectorAll('.day-events').forEach(day => {
+                if (day.innerHTML === '') {
+                    day.innerHTML = '<div style="color: #6c757d; font-style: italic; text-align: center; padding: 10px; font-size: 0.8em;">Brak wydarzeń</div>';
+                }
+            });
+        }
+
+        // Zmiana tygodnia
+        function changeWeek(direction) {
+            currentWeek += direction;
+            console.log(`🔄 Zmiana tygodnia: ${direction}, nowy currentWeek: ${currentWeek}`);
+            renderWeek();
+        }
+
+        // Przejdź do dzisiaj
+        function goToToday() {
+            console.log('🎯 Przechodzę do dzisiaj');
+            currentWeek = 0;
+            renderWeek();
+        }
+
+        // Odśwież kalendarz
+        function refreshCalendar() {
+            console.log('🔄 Manually refreshing calendar...');
+            renderWeek();
+        }
+
+        // Pokaz szczegóły eventu
+        function showEventDetails(event) {
+            console.log('📖 Pokazuję szczegóły eventu:', event);
+            document.getElementById('modalTitle').textContent = event.title || 'Brak tytułu';
+
+            let solutionSection = '';
+            if (event.has_solution) {
+                let fileLink = '';
+                if (event.solution_file_url) {
+                    // Sprawdź czy to URL zewnętrzny czy lokalny
+                    const isExternalUrl = event.solution_file_url.startsWith('http');
+                    const isLocalUpload = event.solution_file_url.startsWith('/uploads/');
+
+                    if (isExternalUrl) {
+                        // URL zewnętrzny - otwórz w nowej karcie
+                        fileLink = `
+                            <a href="${event.solution_file_url}" target="_blank"
+                               style="color: #3498db; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+                                📎 Otwórz załącznik (zewnętrzny link)
+                            </a>
+                        `;
+                    } else if (isLocalUpload) {
+                        // Lokalny upload - otwórz w tej samej karcie
+                        fileLink = `
+                            <a href="${event.solution_file_url}"
+                               style="color: #3498db; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+                                📎 Otwórz załącznik
+                            </a>
+                        `;
+                    } else {
+                        // Nieprawidłowy URL
+                        fileLink = `
+                            <span style="color: #e74c3c;">
+                                ❌ Nieprawidłowy link: ${event.solution_file_url}
+                            </span>
+                        `;
+                    }
+                }
+
+                solutionSection = `
+                    <div class="solution-section">
+                        <h3 style="margin-bottom: 15px; color: #27ae60;">✅ Rozwiązanie</h3>
+                        ${event.solution_content ? `
+                            <div style="margin-bottom: 15px;">
+                                <strong>Treść rozwiązania:</strong>
+                                <div style="background: white; padding: 15px; border-radius: 8px; margin-top: 8px; white-space: pre-line;">
+                                    ${event.solution_content}
+                                </div>
+                            </div>
+                        ` : ''}
+                        ${event.solution_file_url ? `
+                            <div>
+                                <strong>Załącznik:</strong><br>
+                                ${fileLink}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            document.getElementById('modalContent').innerHTML = `
+                <p><strong>Przedmiot:</strong> ${event.subject || 'Ogólne'}</p>
+                <p><strong>Typ:</strong> ${event.type || 'Wydarzenie'}</p>
+                <p><strong>Data:</strong> ${event.date || 'Brak daty'}</p>
+                ${event.description ? `<p><strong>Opis:</strong><br>${event.description}</p>` : '<p><em>Brak opisu</em></p>'}
+                ${solutionSection}
+            `;
+            document.getElementById('eventModal').style.display = 'block';
+        }
+
+        // Zamknij modal
+        function closeModal() {
+            document.getElementById('eventModal').style.display = 'none';
+        }
+
+        // Zamknij modal po kliknięciu poza
+        window.onclick = function(event) {
+            const modal = document.getElementById('eventModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // AI funkcja
+        async function askAI() {
+            const promptInput = document.getElementById('prompt');
+            const prompt = promptInput.value.trim();
+
+            if (!prompt) {
+                alert('Wprowadź pytanie!');
+                return;
+            }
+
+            const responseDiv = document.getElementById('response');
+            responseDiv.innerHTML = '<div style="text-align: center;">🤔 AI myśli...</div>';
+
+            try {
+                console.log('🤖 Wysyłam zapytanie do AI:', prompt);
+                const response = await fetch('/api/ai/ask', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({prompt})
+                });
+
+                if (!response.ok) {
+                    throw new Error('API response not ok: ' + response.status);
+                }
+
+                const data = await response.json();
+                console.log('🤖 Odpowiedź od AI:', data);
+                responseDiv.innerHTML = data.response.replace(/\n/g, '<br>');
+                promptInput.value = ''; // Wyczyść input po udanej odpowiedzi
+
+            } catch (error) {
+                console.error('Error:', error);
+                responseDiv.innerHTML = '<div style="color: red;">❌ Błąd połączenia z AI. Sprawdź konsolę.</div>';
+            }
+        }
+
+        // Obsługa Enter w polu AI
+        document.getElementById('prompt').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                askAI();
+            }
+        });
+    </script>
+</body>
+</html>
